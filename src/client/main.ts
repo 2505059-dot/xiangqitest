@@ -67,6 +67,7 @@ el('resign').onclick=()=>{if(confirm('投了しますか？'))socket.emit('game:
 el('copy').onclick=()=>{if(!seat)return;codeInput.value=seat.code;codeInput.select();try{const ok=document.execCommand('copy');notice(ok?'コードをコピーしました':'選択されたコードをコピーしてください。');}catch{notice('選択されたコードをコピーしてください。');}};
 socket.on('room:state',(r:{code:string;state:State;connected:{red:boolean;black:boolean};moveCount:number})=>{if(mode!=='online'||r.code!==seat?.code)return;state=r.state;connected=r.connected;moveCount=r.moveCount;selected=null;render();if(state.winner)void loadHistory();});
 socket.on('notice',(s:string)=>notice(s));
+socket.on('game:saved',()=>void loadHistory());
 socket.on('disconnect',()=>{pending=false;if(mode==='online'){notice('接続が切れました。再接続中…');render();}});
 socket.on('connect',()=>{if(mode==='online'&&seat)socket.emit('room:resume',seat,onJoin);});
 type RecordRow={id:number;room_code:string;winner:Side;reason:string;move_count:number;finished_at:string};

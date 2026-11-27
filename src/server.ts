@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {resolve} from 'node:path';
 import {Server} from 'socket.io';
-import mysql from 'mysql2/promise';
+import mysql, {type RowDataPacket} from 'mysql2/promise';
 import {initial,play,other,type Move,type Side,type State} from './shared/rules.js';
 
 const app=express(),http=createServer(app),io=new Server(http,{maxHttpBufferSize:16384});
@@ -13,7 +13,7 @@ app.use('/assets',express.static(resolve('dist')));
 app.use(express.static(resolve('public')));
 app.get('/api/health',async(_req,res)=>{try{await pool.query('SELECT 1');res.json({ok:true});}catch{res.status(503).json({ok:false});}});
 app.get('/api/games',async(_req,res)=>{try{const [rows]=await pool.query('SELECT id,room_code,winner,reason,move_count,finished_at FROM games ORDER BY id DESC LIMIT 20');res.json(rows);}catch{res.status(503).json({error:'DB unavailable'});}});
-app.get('/api/games/:id',async(req,res)=>{try{if(!/^\d{1,15}$/.test(req.params.id)){res.sendStatus(400);return;}const [rows]=await pool.execute<mysql.RowDataPacket[]>('SELECT id,room_code,winner,reason,move_count,moves_json,finished_at FROM games WHERE id=?',[req.params.id]);if(!rows.length){res.sendStatus(404);return;}const row=rows[0];res.json({...row,moves:typeof row.moves_json==='string'?JSON.parse(row.moves_json):row.moves_json,moves_json:undefined});}catch{res.sendStatus(503);}});
+app.get('/api/games/:id',async(req,res)=>{try{if(!/^\d{1,15}$/.test(req.params.id)){res.sendStatus(400);return;}const [rows]=await pool.execute<RowDataPacket[]>('SELECT id,room_code,winner,reason,move_count,moves_json,finished_at FROM games WHERE id=?',[req.params.id]);if(!rows.length){res.sendStatus(404);return;}const row=rows[0];res.json({...row,moves:typeof row.moves_json==='string'?JSON.parse(row.moves_json):row.moves_json,moves_json:undefined});}catch{res.sendStatus(503);}});
 type Seat={token:string;socketId:string|null};
 type Room={code:string;state:State;red:Seat;black:Seat|null;moves:Move[];touched:number};
 const rooms=new Map<string,Room>();
@@ -23,7 +23,7 @@ function publicRoom(r:Room){return {code:r.code,state:r.state,connected:{red:!!r
 function broadcast(r:Room){io.to(r.code).emit('room:state',publicRoom(r));}
 function newSeat(id:string):Seat{return {socketId:id,token:randomBytes(24).toString('hex')};}
 async function persist(r:Room){
-  try{await pool.execute('INSERT INTO games(room_code,winner,reason,move_count,moves_json) VALUES (?,?,?,?,?)',[r.code,r.state.winner,r.state.reason,r.moves.length,JSON.stringify(r.moves)]);}
+  try{await pool.execute('INSERT INTO games(room_code,winner,reason,move_count,moves_json) VALUES (?,?,?,?,?)',[r.code,r.state.winner,r.state.reason,r.moves.length,JSON.stringify(r.moves)]);io.to(r.code).emit('game:saved');}
   catch(e){console.error('Failed to save game',e);io.to(r.code).emit('notice','棋譜の保存に失敗しました。');}
 }
 io.on('connection',socket=>{
