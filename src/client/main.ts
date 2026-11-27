@@ -43,7 +43,7 @@ function render(){
     const hit=svg('rect',{x:cx-19,y:cy-19,width:38,height:38,fill:'transparent','data-square':x+','+y});
     hit.addEventListener('click',()=>clickSquare(p));
   }
-  const top=flip()?'red':'black',bottom=other(top);
+  const top:Side=flip()?'red':'black',bottom:Side=other(top);
   const cards=document.querySelectorAll('.player');
   [top,bottom].forEach((s,i)=>{const c=cards[i];c.querySelector('.dot')!.className='dot '+s;c.querySelector('strong')!.textContent=sideName(s);c.querySelector('span:last-child')!.textContent=mode==='online'?(seat?.side===s?'あなた · ':'')+(connected[s]?'接続中':'未接続'):mode==='cpu'?(s==='red'?'あなた':'CPU')+(state.turn===s&&!state.winner?' · 手番':''):state.turn===s&&!state.winner?'手番':'';});
   el('status').textContent=state.winner?sideName(state.winner)+'の勝ち · '+(reasons[state.reason||'']||'終了'):mode==='cpu'&&pending?'CPU 思考中…':mode==='replay'?'棋譜再生 · '+sideName(state.turn):mode==='online'&&(!socket.connected||!connected.red||!connected.black)?'対戦相手の接続を待っています':sideName(state.turn)+'の手番'+(checked(state.board,state.turn)?' · 王手！':'');
