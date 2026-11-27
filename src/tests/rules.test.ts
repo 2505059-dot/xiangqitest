@@ -15,3 +15,22 @@ test('rook blocked and advisor palace',()=>{const b=initial().board;assert.equal
 test('flying generals prevent exposing file',()=>{const b=kings();assert.equal(checked(b,'red'),true);b[5][4]={side:'red',kind:'r'};assert.equal(checked(b,'red'),false);assert.equal(legal(b,'red',pos(4,5),pos(3,5)),false);});
 test('check and self-check',()=>{const b=kings();b[4][4]={side:'black',kind:'r'};assert.equal(checked(b,'red'),true);b[8][0]={side:'red',kind:'r'};assert.equal(legal(b,'red',pos(0,8),pos(0,7)),false);assert.equal(legal(b,'red',pos(0,8),pos(4,8)),true);});
 test('checkmate and stalemate end the game',()=>{const b=kings();b[8][4]={side:'red',kind:'p'};b[2][3]={side:'red',kind:'r'};b[2][5]={side:'red',kind:'r'};b[2][4]={side:'red',kind:'r'};assert.equal(checked(b,'black'),true);assert.equal(hasMove(b,'black'),false);b[2][4]=null;b[3][4]={side:'red',kind:'p'};assert.equal(checked(b,'black'),false);assert.equal(hasMove(b,'black'),true);b[1][0]={side:'red',kind:'r'};assert.equal(hasMove(b,'black'),false);});
+
+import {chooseMove} from '../shared/cpu.js';
+test('CPU returns a legal move for either side without mutating board',()=>{
+  for(const turn of ['red','black'] as const){
+    const s={...initial(),turn};const before=JSON.stringify(s);
+    const m=chooseMove(s);assert.ok(m);assert.equal(legal(s.board,turn,m.from,m.to),true);
+    assert.equal(JSON.stringify(s),before);assert.ok(play(s,m));
+  }
+});
+test('CPU captures an undefended rook',()=>{
+  const b=kings();b[5][4]={side:'red',kind:'p'};b[8][0]={side:'red',kind:'r'};b[4][0]={side:'black',kind:'r'};
+  const s={...initial(),board:b};const m=chooseMove(s);
+  assert.deepEqual(m,{from:pos(0,8),to:pos(0,4)});
+});
+test('CPU does not move after game end or with no legal moves',()=>{
+  assert.equal(chooseMove({...initial(),winner:'red'}),null);
+  const b=kings();b[8][4]={side:'red',kind:'p'};b[2][3]={side:'red',kind:'r'};b[2][5]={side:'red',kind:'r'};b[2][4]={side:'red',kind:'r'};
+  assert.equal(chooseMove({...initial(),board:b,turn:'black'}),null);
+});
